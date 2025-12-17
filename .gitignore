@@ -55,5 +55,7 @@ dkms.conf
 *.dwo
 
 # build folder
-
 build/
+
+# cache
+.cache/
