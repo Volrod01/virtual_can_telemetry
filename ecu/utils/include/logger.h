@@ -40,6 +40,9 @@ extern "C"
     void logger_log(logger_level_t level, const char *src_file, int src_line,
                     const char *fmt, ...);
 
+    void print_usage(const char *progname);
+
+    int parse_log_level(const char *value, logger_level_t *out_level);
 /* Convenience macros */
 #define LOG_DEBUG(fmt, ...)                                                    \
     logger_log(LOG_LEVEL_DEBUG, __FILE__, __LINE__, fmt, ##__VA_ARGS__)

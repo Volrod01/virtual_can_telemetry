@@ -14,7 +14,6 @@
 #include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
-#include <time.h>
 #include <unistd.h>
 
 #include "../../can_id.h"
@@ -26,39 +25,6 @@ static struct ifreq engine_ifr;
 static struct can_frame engine_frame;
 static int error = 0;
 ECU_Engine engine;
-
-static int parse_log_level(const char *value, logger_level_t *out_level)
-{
-    struct level_entry
-    {
-        const char *name;
-        logger_level_t level;
-    };
-
-    static const struct level_entry levels[] = {
-        { "debug", LOG_LEVEL_DEBUG }, { "info", LOG_LEVEL_INFO },
-        { "warn", LOG_LEVEL_WARN },   { "warning", LOG_LEVEL_WARN },
-        { "error", LOG_LEVEL_ERROR }, { "fatal", LOG_LEVEL_FATAL },
-        { "off", LOG_LEVEL_OFF }
-    };
-
-    for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); ++i)
-    {
-        if (strcasecmp(value, levels[i].name) == 0)
-        {
-            *out_level = levels[i].level;
-            return 0;
-        }
-    }
-    return -1;
-}
-
-static void print_usage(const char *progname)
-{
-    fprintf(stderr,
-            "Usage: %s [--log-level <debug|info|warn|error|fatal|off>]\n",
-            progname);
-}
 
 static int ecu_engine_open_socket(void)
 {
