@@ -14,6 +14,7 @@ target_include_directories(ecu_engine
 target_link_libraries(ecu_engine
     PUBLIC
     logger
+    can_socket
     m
 )
 
