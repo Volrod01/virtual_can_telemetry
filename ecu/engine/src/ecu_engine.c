@@ -1,5 +1,6 @@
 #include "../include/ecu_engine.h"
 
+#include <bits/time.h>
 #include <errno.h>
 #include <linux/can.h>
 #include <linux/can/raw.h>
@@ -10,6 +11,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "../../can_id.h"
@@ -197,7 +199,7 @@ static void ecu_engine_task(void)
             LOG_ERROR("Failed to send CAN frame");
             break;
         }
-        usleep(100000); // 10 Hz
+        usleep(100); // 10_000Hz
         tick++;
     }
     return;
