@@ -5,6 +5,7 @@
 
 #include <pthread.h>
 #include <string.h>
+#include <sys/time.h>
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
@@ -66,12 +67,16 @@ void logger_log(logger_level_t level, const char *src_file, int src_line,
     localtime_r(&t, &tm);
     strftime(timestr, sizeof(timestr), "%Y-%m-%d %H:%M:%S", &tm);
 
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    long microseconds = tv.tv_usec;
+
     pid_t pid = getpid();
 
     pthread_mutex_lock(&log_lock);
 
-    fprintf(out, "%s [%s] (pid:%d) %s:%d: ", timestr, level_names[level],
-            (int)pid, src_file, src_line);
+    fprintf(out, "%s.%06ld [%s] (pid:%d) %s:%d: ", timestr, microseconds,
+            level_names[level], (int)pid, src_file, src_line);
 
     va_list ap;
     va_start(ap, fmt);

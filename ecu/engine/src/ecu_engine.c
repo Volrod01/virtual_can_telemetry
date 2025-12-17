@@ -7,8 +7,11 @@
 #include <math.h>
 #include <net/if.h>
 #include <pthread.h>
+#include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <time.h>
@@ -23,6 +26,39 @@ static struct ifreq engine_ifr;
 static struct can_frame engine_frame;
 static int error = 0;
 ECU_Engine engine;
+
+static int parse_log_level(const char *value, logger_level_t *out_level)
+{
+    struct level_entry
+    {
+        const char *name;
+        logger_level_t level;
+    };
+
+    static const struct level_entry levels[] = {
+        { "debug", LOG_LEVEL_DEBUG }, { "info", LOG_LEVEL_INFO },
+        { "warn", LOG_LEVEL_WARN },   { "warning", LOG_LEVEL_WARN },
+        { "error", LOG_LEVEL_ERROR }, { "fatal", LOG_LEVEL_FATAL },
+        { "off", LOG_LEVEL_OFF }
+    };
+
+    for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); ++i)
+    {
+        if (strcasecmp(value, levels[i].name) == 0)
+        {
+            *out_level = levels[i].level;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+static void print_usage(const char *progname)
+{
+    fprintf(stderr,
+            "Usage: %s [--log-level <debug|info|warn|error|fatal|off>]\n",
+            progname);
+}
 
 static int ecu_engine_open_socket(void)
 {
@@ -157,18 +193,18 @@ static void ecu_engine_prepare_can_frame(ECU_Engine *e)
 
     // Reserved byte
     engine_frame.data[7] = 0;
-    LOG_DEBUG("Prepared CAN frame: ID=0x%X, DLC=%d, Data=[%02X %02X %02X %02X "
-              "%02X %02X %02X %02X]",
-              engine_frame.can_id, engine_frame.can_dlc, engine_frame.data[0],
-              engine_frame.data[1], engine_frame.data[2], engine_frame.data[3],
-              engine_frame.data[4], engine_frame.data[5], engine_frame.data[6],
-              engine_frame.data[7]);
 }
 
 static int can_send_frame(ECU_Engine *e)
 {
     struct can_frame frame = engine_frame;
     LOG_DEBUG("Sending CAN frame with ID: 0x%X", frame.can_id);
+    LOG_INFO("Sending CAN frame: ID=0x%X, DLC=%d, Data=[%02X %02X %02X %02X "
+             "%02X %02X %02X %02X]",
+             engine_frame.can_id, engine_frame.can_dlc, engine_frame.data[0],
+             engine_frame.data[1], engine_frame.data[2], engine_frame.data[3],
+             engine_frame.data[4], engine_frame.data[5], engine_frame.data[6],
+             engine_frame.data[7]);
     int nbytes = write(engine_socket, &frame, sizeof(struct can_frame));
     if (nbytes != sizeof(struct can_frame))
     {
@@ -176,7 +212,7 @@ static int can_send_frame(ECU_Engine *e)
         LOG_ERROR("Error in CAN frame write: %s", strerror(error));
         return error;
     }
-    LOG_DEBUG("CAN frame sent successfully");
+    LOG_INFO("CAN frame sent successfully");
     return 0;
 }
 
@@ -216,9 +252,47 @@ static void ecu_obd_task(void)
     return;
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
-    logger_init(NULL, LOG_LEVEL_DEBUG);
+    logger_level_t requested_level = LOG_LEVEL_INFO;
+
+    for (int i = 1; i < argc; ++i)
+    {
+        if (strcmp(argv[i], "--log-level") == 0)
+        {
+            if (i + 1 >= argc)
+            {
+                print_usage(argv[0]);
+                return EINVAL;
+            }
+            logger_level_t parsed_level;
+            if (parse_log_level(argv[i + 1], &parsed_level) != 0)
+            {
+                fprintf(stderr, "Invalid log level: %s\n", argv[i + 1]);
+                print_usage(argv[0]);
+                return EINVAL;
+            }
+            requested_level = parsed_level;
+            ++i;
+        }
+        else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)
+        {
+            print_usage(argv[0]);
+            return 0;
+        }
+        else
+        {
+            fprintf(stderr, "Unknown argument: %s\n", argv[i]);
+            print_usage(argv[0]);
+            return EINVAL;
+        }
+    }
+
+    if (logger_init(NULL, requested_level) != 0)
+    {
+        fprintf(stderr, "Failed to initialize logger\n");
+        return EIO;
+    }
     // Create a CAN socket
     if (ecu_engine_open_socket() != 0)
     {
