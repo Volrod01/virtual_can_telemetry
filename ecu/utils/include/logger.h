@@ -22,6 +22,9 @@ extern "C"
         LOG_LEVEL_OFF
     } logger_level_t;
 
+    int logger_parse_args(int argc, char *argv[],
+                          logger_level_t *out_requested_level);
+
     /* Initialize logger.
      * If `filename` is NULL or "-", logging goes to stderr.
      * `level` sets the minimum level to output.

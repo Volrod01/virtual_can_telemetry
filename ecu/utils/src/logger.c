@@ -3,6 +3,7 @@
 
 #include "../include/logger.h"
 
+#include <errno.h>
 #include <pthread.h>
 #include <string.h>
 #include <sys/time.h>
@@ -16,6 +17,41 @@ static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static const char *level_names[] = { "DEBUG", "INFO ", "WARN ",
                                      "ERROR", "FATAL", "OFF  " };
+
+int logger_parse_args(int argc, char *argv[],
+                      logger_level_t *out_requested_level)
+{
+    logger_level_t requested_level = LOG_LEVEL_INFO;
+
+    for (int i = 1; i < argc; ++i)
+    {
+        if (strcmp(argv[i], "--log-level") == 0)
+        {
+            if (i + 1 >= argc)
+            {
+                return -EINVAL;
+            }
+            logger_level_t parsed_level;
+            if (parse_log_level(argv[i + 1], &parsed_level) != 0)
+            {
+                return -EINVAL;
+            }
+            requested_level = parsed_level;
+            ++i;
+        }
+        else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)
+        {
+            return -EINVAL;
+        }
+        else
+        {
+            return -EINVAL;
+        }
+    }
+
+    *out_requested_level = requested_level;
+    return 0;
+}
 
 int parse_log_level(const char *value, logger_level_t *out_level)
 {
