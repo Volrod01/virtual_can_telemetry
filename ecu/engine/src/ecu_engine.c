@@ -148,7 +148,6 @@ static void ecu_engine_task(void)
             LOG_ERROR("Failed to send CAN frame");
             break;
         }
-        usleep(100); // 10_000Hz
         tick++;
     }
     return;
