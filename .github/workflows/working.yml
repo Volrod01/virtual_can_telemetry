@@ -22,5 +22,15 @@ jobs:
     - name: Build
       run: cd build && cmake --build . --config Release
 
+  tests:
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v2
+
     - name: Run Tests
-      run: cd build && ctest --output-on-failure
+      run: |
+        cd build
+        ctest --output-on-failure
