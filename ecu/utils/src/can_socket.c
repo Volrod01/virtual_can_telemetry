@@ -10,6 +10,12 @@
 
 #define CAN_SOCKET_INVALID_FD (-1)
 
+/**
+ * @brief Validate the CAN socket context.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @return 0 if valid, negative error code otherwise.
+ */
 static int validate_context(const can_socket_t *ctx)
 {
     if (ctx == NULL)
@@ -25,6 +31,11 @@ static int validate_context(const can_socket_t *ctx)
     return 0;
 }
 
+/**
+ * @brief Reset the CAN socket context to its initial state.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ */
 static void reset_context(can_socket_t *ctx)
 {
     if (ctx == NULL)
@@ -34,6 +45,13 @@ static void reset_context(can_socket_t *ctx)
     memset(&ctx->ifr, 0, sizeof(ctx->ifr));
 }
 
+/**
+ * @brief Open a CAN socket on the specified interface.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @param ifname Name of the CAN interface (e.g., "can0").
+ * @return 0 on success, negative error code on failure.
+ */
 int can_socket_open(can_socket_t *ctx, const char *ifname)
 {
     if (ctx == NULL || ifname == NULL)
@@ -90,6 +108,12 @@ int can_socket_open(can_socket_t *ctx, const char *ifname)
     return 0;
 }
 
+/**
+ * @brief Close the CAN socket.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @return 0 on success, negative error code on failure.
+ */
 int can_socket_close(can_socket_t *ctx)
 {
     if (ctx == NULL)
@@ -110,11 +134,24 @@ int can_socket_close(can_socket_t *ctx)
     return 0;
 }
 
+/**
+ * @brief Check if the CAN socket is open.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @return true if open, false otherwise.
+ */
 bool can_socket_is_open(const can_socket_t *ctx)
 {
     return ctx != NULL && ctx->fd >= 0;
 }
 
+/**
+ * @brief Send a CAN frame.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @param frame Pointer to the CAN frame to send.
+ * @return Number of bytes sent on success, negative error code on failure.
+ */
 ssize_t can_socket_send(const can_socket_t *ctx, const struct can_frame *frame)
 {
     if (validate_context(ctx) != 0 || frame == NULL)
@@ -130,6 +167,13 @@ ssize_t can_socket_send(const can_socket_t *ctx, const struct can_frame *frame)
     return nbytes;
 }
 
+/**
+ * @brief Receive a CAN frame.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @param frame Pointer to the CAN frame to receive.
+ * @return Number of bytes received on success, negative error code on failure.
+ */
 ssize_t can_socket_receive(const can_socket_t *ctx, struct can_frame *frame)
 {
     if (validate_context(ctx) != 0 || frame == NULL)
@@ -145,6 +189,14 @@ ssize_t can_socket_receive(const can_socket_t *ctx, struct can_frame *frame)
     return nbytes;
 }
 
+/**
+ * @brief Set CAN filters for the socket.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @param filters Pointer to an array of CAN filters.
+ * @param filter_count Number of filters in the array.
+ * @return 0 on success, negative error code on failure.
+ */
 int can_socket_set_filters(const can_socket_t *ctx,
                            const struct can_filter *filters,
                            size_t filter_count)
@@ -172,6 +224,13 @@ int can_socket_set_filters(const can_socket_t *ctx,
     return 0;
 }
 
+/**
+ * @brief Enable or disable CAN loopback mode.
+ *
+ * @param ctx Pointer to the CAN socket context.
+ * @param enable true to enable loopback, false to disable.
+ * @return 0 on success, negative error code on failure.
+ */
 int can_socket_set_loopback(const can_socket_t *ctx, bool enable)
 {
     if (validate_context(ctx) != 0)
