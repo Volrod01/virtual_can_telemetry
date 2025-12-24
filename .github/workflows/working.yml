@@ -63,7 +63,6 @@ jobs:
         echo "Some tests did not pass. Please check the details below." >> $GITHUB_STEP_SUMMARY
         echo "### Test Results" >> $GITHUB_STEP_SUMMARY
         cat build/junit.xml >> $GITHUB_STEP_SUMMARY
-      if: steps.run_tests.outputs.ctest_failed == '0'
-      run: |
+      else:
         echo "## All Tests Passed" >> $GITHUB_STEP_SUMMARY
         echo "All tests passed successfully!" >> $GITHUB_STEP_SUMMARY
