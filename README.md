@@ -1,5 +1,22 @@
 # virtual_can_telemetry
 
+## Prerequisites
+
+### Install `can-utils` for CAN bus simulation and monitoring:
+
+```bash
+sudo apt update
+sudo apt install can-utils
+```
+
+### Set up a virtual CAN interface:
+
+```bash
+sudo modprobe vcan
+sudo ip link add dev vcan0 type vcan
+sudo ip link set up vcan0
+```
+
 ## Build with CMake
 
 Quick steps to configure and build the project using CMake (from project root):
