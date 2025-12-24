@@ -47,13 +47,22 @@ jobs:
       run: cd build && cmake --build . --config Release
 
     - name: Run Tests
+      id: run_tests
       run: |
         cd build
         ctest --version
-        ctest --help
-        ctest --output-on-failure --output-junit=trace.xml
-    - name: Upload Test Results
-      uses: actions/upload-artifact@v4
+        if ctest --output-on-failure --output-junit junit.xml; then
+          echo "ctest_failed=0" >> "$GITHUB_OUTPUT"
+        else
+          echo "ctest_failed=1" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Publish Test Results
+      if: always()
+      uses: EnricoMi/publish-unit-test-result-action@v2
       with:
-        name: test-results
-        path: build/trace.xml
+        files: build/junit.xml
+
+    - name: Fail if tests failed
+      if: steps.run_tests.outputs.ctest_failed == '1'
+      run: exit 1
