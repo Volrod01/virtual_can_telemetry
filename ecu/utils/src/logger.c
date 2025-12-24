@@ -3,6 +3,7 @@
 
 #include "../include/logger.h"
 
+#include <errno.h>
 #include <pthread.h>
 #include <string.h>
 #include <sys/time.h>
@@ -16,6 +17,74 @@ static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static const char *level_names[] = { "DEBUG", "INFO ", "WARN ",
                                      "ERROR", "FATAL", "OFF  " };
+
+int logger_parse_args(int argc, char *argv[],
+                      logger_level_t *out_requested_level)
+{
+    logger_level_t requested_level = LOG_LEVEL_INFO;
+
+    for (int i = 1; i < argc; ++i)
+    {
+        if (strcmp(argv[i], "--log-level") == 0)
+        {
+            if (i + 1 >= argc)
+            {
+                return -EINVAL;
+            }
+            logger_level_t parsed_level;
+            if (parse_log_level(argv[i + 1], &parsed_level) != 0)
+            {
+                return -EINVAL;
+            }
+            requested_level = parsed_level;
+            ++i;
+        }
+        else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)
+        {
+            return -EINVAL;
+        }
+        else
+        {
+            return -EINVAL;
+        }
+    }
+
+    *out_requested_level = requested_level;
+    return 0;
+}
+
+int parse_log_level(const char *value, logger_level_t *out_level)
+{
+    struct level_entry
+    {
+        const char *name;
+        logger_level_t level;
+    };
+
+    static const struct level_entry levels[] = {
+        { "debug", LOG_LEVEL_DEBUG }, { "info", LOG_LEVEL_INFO },
+        { "warn", LOG_LEVEL_WARN },   { "warning", LOG_LEVEL_WARN },
+        { "error", LOG_LEVEL_ERROR }, { "fatal", LOG_LEVEL_FATAL },
+        { "off", LOG_LEVEL_OFF }
+    };
+
+    for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); ++i)
+    {
+        if (strcasecmp(value, levels[i].name) == 0)
+        {
+            *out_level = levels[i].level;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+void print_usage(const char *progname)
+{
+    fprintf(stderr,
+            "Usage: %s [--log-level <debug|info|warn|error|fatal|off>]\n",
+            progname);
+}
 
 int logger_init(const char *filename, logger_level_t level)
 {

@@ -12,107 +12,16 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/ioctl.h>
-#include <sys/socket.h>
-#include <time.h>
 #include <unistd.h>
 
 #include "../../can_id.h"
+#include "../../utils/include/can_socket.h"
 #include "../../utils/include/logger.h"
 
-static int engine_socket = -1;
-static struct sockaddr_can engine_addr;
-static struct ifreq engine_ifr;
+static can_socket_t engine_socket_ctx = { .fd = -1 };
 static struct can_frame engine_frame;
 static int error = 0;
 ECU_Engine engine;
-
-static int parse_log_level(const char *value, logger_level_t *out_level)
-{
-    struct level_entry
-    {
-        const char *name;
-        logger_level_t level;
-    };
-
-    static const struct level_entry levels[] = {
-        { "debug", LOG_LEVEL_DEBUG }, { "info", LOG_LEVEL_INFO },
-        { "warn", LOG_LEVEL_WARN },   { "warning", LOG_LEVEL_WARN },
-        { "error", LOG_LEVEL_ERROR }, { "fatal", LOG_LEVEL_FATAL },
-        { "off", LOG_LEVEL_OFF }
-    };
-
-    for (size_t i = 0; i < sizeof(levels) / sizeof(levels[0]); ++i)
-    {
-        if (strcasecmp(value, levels[i].name) == 0)
-        {
-            *out_level = levels[i].level;
-            return 0;
-        }
-    }
-    return -1;
-}
-
-static void print_usage(const char *progname)
-{
-    fprintf(stderr,
-            "Usage: %s [--log-level <debug|info|warn|error|fatal|off>]\n",
-            progname);
-}
-
-static int ecu_engine_open_socket(void)
-{
-    engine_socket = socket(PF_CAN, SOCK_RAW, CAN_RAW);
-    if (engine_socket < 0)
-    {
-        error = errno;
-        LOG_ERROR("Error while opening socket: %s", strerror(error));
-        return error;
-    }
-    return 0;
-}
-
-static int ecu_engine_close_socket(void)
-{
-    if (engine_socket >= 0)
-    {
-        if (close(engine_socket) < 0)
-        {
-            error = errno;
-            LOG_ERROR("Error while closing socket: %s", strerror(error));
-            return error;
-        }
-        engine_socket = -1;
-    }
-    return 0;
-}
-
-static int ecu_engine_select_socket(const char *ifname)
-{
-    strcpy(engine_ifr.ifr_name, ifname);
-    if (ioctl(engine_socket, SIOCGIFINDEX, &engine_ifr) < 0)
-    {
-        error = errno;
-        LOG_ERROR("Error in ioctl: %s", strerror(error));
-        return error;
-    }
-    return 0;
-}
-
-static int ecu_engine_bind_socket(void)
-{
-    engine_addr.can_family = AF_CAN;
-    engine_addr.can_ifindex = engine_ifr.ifr_ifindex;
-    if (bind(engine_socket, (struct sockaddr *)&engine_addr,
-             sizeof(engine_addr))
-        < 0)
-    {
-        error = errno;
-        LOG_ERROR("Error in socket bind: %s", strerror(error));
-        return error;
-    }
-    return 0;
-}
 
 static void ecu_sensor_simulate(ECU_Engine *e, int tick)
 {
@@ -205,12 +114,16 @@ static int can_send_frame(ECU_Engine *e)
              engine_frame.data[1], engine_frame.data[2], engine_frame.data[3],
              engine_frame.data[4], engine_frame.data[5], engine_frame.data[6],
              engine_frame.data[7]);
-    int nbytes = write(engine_socket, &frame, sizeof(struct can_frame));
-    if (nbytes != sizeof(struct can_frame))
+    ssize_t nbytes = can_socket_send(&engine_socket_ctx, &frame);
+    if (nbytes < 0)
     {
-        error = errno;
-        LOG_ERROR("Error in CAN frame write: %s", strerror(error));
+        error = (int)(-nbytes);
         return error;
+    }
+    if (nbytes != (ssize_t)sizeof(struct can_frame))
+    {
+        LOG_ERROR("Unexpected CAN frame size sent: %zd", nbytes);
+        return EMSGSIZE;
     }
     LOG_INFO("CAN frame sent successfully");
     return 0;
@@ -235,7 +148,6 @@ static void ecu_engine_task(void)
             LOG_ERROR("Failed to send CAN frame");
             break;
         }
-        usleep(100); // 10_000Hz
         tick++;
     }
     return;
@@ -247,7 +159,7 @@ static void ecu_obd_task(void)
     while (1)
     {
         // Simulate OBD data processing
-        usleep(100000); // 10 Hz
+        usleep(100000000); // 10 Hz
     }
     return;
 }
@@ -255,37 +167,10 @@ static void ecu_obd_task(void)
 int main(int argc, char *argv[])
 {
     logger_level_t requested_level = LOG_LEVEL_INFO;
-
-    for (int i = 1; i < argc; ++i)
+    if (logger_parse_args(argc, argv, &requested_level) != 0)
     {
-        if (strcmp(argv[i], "--log-level") == 0)
-        {
-            if (i + 1 >= argc)
-            {
-                print_usage(argv[0]);
-                return EINVAL;
-            }
-            logger_level_t parsed_level;
-            if (parse_log_level(argv[i + 1], &parsed_level) != 0)
-            {
-                fprintf(stderr, "Invalid log level: %s\n", argv[i + 1]);
-                print_usage(argv[0]);
-                return EINVAL;
-            }
-            requested_level = parsed_level;
-            ++i;
-        }
-        else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0)
-        {
-            print_usage(argv[0]);
-            return 0;
-        }
-        else
-        {
-            fprintf(stderr, "Unknown argument: %s\n", argv[i]);
-            print_usage(argv[0]);
-            return EINVAL;
-        }
+        print_usage(argv[0]);
+        return EINVAL;
     }
 
     if (logger_init(NULL, requested_level) != 0)
@@ -293,20 +178,17 @@ int main(int argc, char *argv[])
         fprintf(stderr, "Failed to initialize logger\n");
         return EIO;
     }
-    // Create a CAN socket
-    if (ecu_engine_open_socket() != 0)
+    int rc = can_socket_open(&engine_socket_ctx, "vcan0");
+    if (rc != 0)
     {
-        return error;
+        error = -rc;
+        goto err_logger;
     }
-    // Select the CAN interface (e.g., vcan0)
-    if (ecu_engine_select_socket("vcan0") != 0)
+
+    rc = can_socket_set_loopback(&engine_socket_ctx, true);
+    if (rc != 0)
     {
-        goto err;
-    }
-    // Bind the socket to the CAN interface
-    if (ecu_engine_bind_socket() != 0)
-    {
-        goto err;
+        LOG_WARN("Unable to disable CAN loopback: %d", -rc);
     }
     // Simulate engine data transmission
     pthread_t th_engine, th_obd;
@@ -318,14 +200,19 @@ int main(int argc, char *argv[])
     pthread_join(th_obd, NULL);
 
     // Close the socket
-    if (ecu_engine_close_socket() != 0)
+    int close_rc = can_socket_close(&engine_socket_ctx);
+    if (close_rc != 0)
     {
-        goto err;
+        error = -close_rc;
+        goto err_logger;
     }
     logger_close();
     return 0;
 err:
-    ecu_engine_close_socket();
+    can_socket_close(&engine_socket_ctx);
+    logger_close();
+    return error;
+err_logger:
     logger_close();
     return error;
 }
