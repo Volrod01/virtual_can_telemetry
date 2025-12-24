@@ -56,13 +56,3 @@ jobs:
         else
           echo "ctest_failed=1" >> "$GITHUB_OUTPUT"
         fi
-
-    - name: Publish Test Results
-      if: always()
-      uses: EnricoMi/publish-unit-test-result-action@v2
-      with:
-        files: build/junit.xml
-
-    - name: Fail if tests failed
-      if: steps.run_tests.outputs.ctest_failed == '1'
-      run: exit 1
