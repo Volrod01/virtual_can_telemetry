@@ -30,6 +30,12 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v2
 
+    - name: Configure CMake
+      run: mkdir build && cd build && cmake ..
+
+    - name: Build
+      run: cd build && cmake --build . --config Release
+
     - name: Run Tests
       run: |
         cd build
