@@ -35,10 +35,11 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v2
 
-    - name: Set up CMake 4.2.1
+    - name: Set up versions
       uses: jwlawson/actions-setup-cmake@v1
       with:
         cmake-version: '4.2.1'
+      run: sudo apt-get install -y jq
 
     - name: Configure CMake
       run: mkdir build && cd build && cmake ..
@@ -66,5 +67,8 @@ jobs:
         else
           echo "## All Tests Passed" >> $GITHUB_STEP_SUMMARY
           echo "All tests passed successfully." >> $GITHUB_STEP_SUMMARY
-          cat build/junit.xml >> $GITHUB_STEP_SUMMARY
+          # print all test names
+          echo "### Test Names" >> $GITHUB_STEP_SUMMARY
+          cd build
+          ctest --show-only=json-v1 | jq -r '.tests[].name' >> $GITHUB_STEP_SUMMARY
         fi
