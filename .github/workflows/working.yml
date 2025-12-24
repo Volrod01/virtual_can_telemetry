@@ -56,3 +56,10 @@ jobs:
         else
           echo "ctest_failed=1" >> "$GITHUB_OUTPUT"
         fi
+    - name: Generate summary
+      if: steps.run_tests.outputs.ctest_failed == '1'
+      run: |
+        echo "## Tests Failed" >> $GITHUB_STEP_SUMMARY
+        echo "Some tests did not pass. Please check the details below." >> $GITHUB_STEP_SUMMARY
+        echo "### Test Results" >> $GITHUB_STEP_SUMMARY
+        cat build/junit.xml >> $GITHUB_STEP_SUMMARY
