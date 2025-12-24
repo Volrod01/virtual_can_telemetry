@@ -66,4 +66,5 @@ jobs:
         else
           echo "## All Tests Passed" >> $GITHUB_STEP_SUMMARY
           echo "All tests passed successfully." >> $GITHUB_STEP_SUMMARY
+          cat build/junit.xml >> $GITHUB_STEP_SUMMARY
         fi
