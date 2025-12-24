@@ -16,6 +16,11 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v2
 
+    - name: Set up CMake 4.2.1
+      uses: jwlawson/actions-setup-cmake@v1
+      with:
+        cmake-version: '4.2.1'
+
     - name: Configure CMake
       run: mkdir build && cd build && cmake ..
     
@@ -29,6 +34,11 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v2
+
+    - name: Set up CMake 4.2.1
+      uses: jwlawson/actions-setup-cmake@v1
+      with:
+        cmake-version: '4.2.1'
 
     - name: Configure CMake
       run: mkdir build && cd build && cmake ..
