@@ -1,16 +1,14 @@
 #include "../include/tires.h"
 
+#include <asm-generic/errno-base.h>
 #include <bits/time.h>
-#include <errno.h>
 #include <linux/can.h>
 #include <linux/can/raw.h>
-#include <math.h>
 #include <net/if.h>
 #include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 #include <strings.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>

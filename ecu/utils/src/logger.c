@@ -1,9 +1,6 @@
-/* Simple logger implementation
- */
-
 #include "../include/logger.h"
 
-#include <errno.h>
+#include <asm-generic/errno-base.h>
 #include <pthread.h>
 #include <string.h>
 #include <sys/time.h>

@@ -1,6 +1,3 @@
-/* logger.h
- * Simple thread-safe logger for virtual_can_telemetry
- */
 #ifndef ECU_UTILS_LOGGER_H
 #define ECU_UTILS_LOGGER_H
 
