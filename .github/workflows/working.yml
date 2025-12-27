@@ -53,7 +53,7 @@ jobs:
       run: |
         cd build
         ctest --version
-        if ctest --output-on-failure --output-junit junit.xml; then
+        if ctest --output-on-failure --extra-verbose --output-junit junit.xml; then
           echo "ctest_failed=0" >> "$GITHUB_OUTPUT"
         else
           echo "ctest_failed=1" >> "$GITHUB_OUTPUT"
