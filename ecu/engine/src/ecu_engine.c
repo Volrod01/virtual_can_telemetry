@@ -160,7 +160,6 @@ static void ecu_obd_task(void)
         // Simulate OBD data processing
         // usleep(100000000); // 10 Hz
     }
-    return;
 }
 
 int main(int argc, char *argv[])
