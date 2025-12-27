@@ -16,10 +16,60 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v2
 
+    - name: Set up CMake 4.2.1
+      uses: jwlawson/actions-setup-cmake@v1
+      with:
+        cmake-version: '4.2.1'
+
     - name: Configure CMake
       run: mkdir build && cd build && cmake ..
     
     - name: Build
       run: cd build && cmake --build . --config Release
 
+  tests:
+    runs-on: ubuntu-latest
+    needs: build
 
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v2
+
+    - name: Set up versions
+      uses: jwlawson/actions-setup-cmake@v1
+      with:
+        cmake-version: '4.2.1'
+
+    - name: Configure CMake
+      run: |
+        sudo apt-get install -y jq
+        mkdir build && cd build && cmake ..
+
+    - name: Build
+      run: cd build && cmake --build . --config Release
+
+    - name: Run Tests
+      id: run_tests
+      run: |
+        cd build
+        ctest --version
+        if ctest --output-on-failure --extra-verbose --output-junit junit.xml; then
+          echo "ctest_failed=0" >> "$GITHUB_OUTPUT"
+        else
+          echo "ctest_failed=1" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Generate summary
+      run: |
+        if [ "${{ steps.run_tests.outputs.ctest_failed }}" == "1" ]; then
+          echo "## Tests Failed" >> $GITHUB_STEP_SUMMARY
+          echo "Some tests did not pass. Please check the details below." >> $GITHUB_STEP_SUMMARY
+          echo "### Test Results" >> $GITHUB_STEP_SUMMARY
+          cat build/junit.xml >> $GITHUB_STEP_SUMMARY
+        else
+          echo "## All Tests Passed" >> $GITHUB_STEP_SUMMARY
+          echo "All tests passed successfully." >> $GITHUB_STEP_SUMMARY
+          # print all test names
+          echo "### Test Names" >> $GITHUB_STEP_SUMMARY
+          cd build
+          ctest --show-only=json-v1 | jq -r '.tests[].name' >> $GITHUB_STEP_SUMMARY
+        fi

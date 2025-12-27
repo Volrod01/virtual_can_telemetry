@@ -1,4 +1,3 @@
-
 #ifndef ECU_UTILS_CAN_SOCKET_H
 #define ECU_UTILS_CAN_SOCKET_H
 

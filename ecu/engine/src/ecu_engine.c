@@ -1,7 +1,7 @@
 #include "../include/ecu_engine.h"
 
+#include <asm-generic/errno.h>
 #include <bits/time.h>
-#include <errno.h>
 #include <linux/can.h>
 #include <linux/can/raw.h>
 #include <math.h>
@@ -10,7 +10,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 #include <strings.h>
 #include <unistd.h>
 
@@ -76,7 +75,7 @@ static void ecu_internal_calculate(ECU_Engine *e)
     LOG_DEBUG("Engine Temperature: %.2f °C", e->internal.engine_temp);
 }
 
-static void ecu_engine_prepare_can_frame(ECU_Engine *e)
+static void ecu_engine_prepare_can_frame(const ECU_Engine *e)
 {
     // Example CAN ID for engine data
     engine_frame.can_id = ECU_CAN_ID_ENGINE_DATA;
@@ -104,7 +103,7 @@ static void ecu_engine_prepare_can_frame(ECU_Engine *e)
     engine_frame.data[7] = 0;
 }
 
-static int can_send_frame(ECU_Engine *e)
+static int can_send_frame()
 {
     struct can_frame frame = engine_frame;
     LOG_DEBUG("Sending CAN frame with ID: 0x%X", frame.can_id);
@@ -159,7 +158,7 @@ static void ecu_obd_task(void)
     while (1)
     {
         // Simulate OBD data processing
-        usleep(100000000); // 10 Hz
+        // usleep(100000000); // 10 Hz
     }
     return;
 }
@@ -189,12 +188,15 @@ int main(int argc, char *argv[])
     if (rc != 0)
     {
         LOG_WARN("Unable to disable CAN loopback: %d", -rc);
+        error = -rc;
+        goto err;
     }
     // Simulate engine data transmission
-    pthread_t th_engine, th_obd;
+    pthread_t th_engine;
+    pthread_t th_obd;
 
-    pthread_create(&th_engine, NULL, (void *)ecu_engine_task, NULL);
-    pthread_create(&th_obd, NULL, (void *)ecu_obd_task, NULL);
+    pthread_create(&th_engine, NULL, (void *)&ecu_engine_task, NULL);
+    pthread_create(&th_obd, NULL, (void *)&ecu_obd_task, NULL);
 
     pthread_join(th_engine, NULL);
     pthread_join(th_obd, NULL);
