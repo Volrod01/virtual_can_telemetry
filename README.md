@@ -1,15 +1,35 @@
-# virtual_can_telemetry
+# 🚗 Virtual CAN Telemetry
 
-## Prerequisites
+Virtual telemetry platform built around a simulated CAN bus. Each software ECU produces its own measurements, publishes them to `vcan0`, and a supervision tool ensures frame consistency. The project acts as a playground for ECU stacks and paves the way for a custom telemetry visualizer.
 
-### Install `can-utils` for CAN bus simulation and monitoring:
+## ✨ Highlights
+
+- Simulate a complete CAN network to test ECUs without hardware.
+- Publish and trace frames in real time via the virtual interface (`vcan0`).
+- Share reusable CAN socket and logging utilities across modules.
+- Rely on a modern CMake toolchain ready for Linux CI/CD.
+
+## 🧱 Architecture
+
+```
+virtual_can_telemetry/
+├── ecu/
+│   └── **/**              # ECU modules (engine, gearbox, ...)
+├── utils/                 # Shared library (CAN socket, logger)
+└── tests/                 # Unit suites (logger, CAN socket)
+```
+
+## 🧰 Prerequisites
+
+### System tools
 
 ```bash
 sudo apt update
+sudo apt install build-essential cmake ninja-build
 sudo apt install can-utils
 ```
 
-### Set up a virtual CAN interface:
+### Virtual CAN interface
 
 ```bash
 sudo modprobe vcan
@@ -17,36 +37,58 @@ sudo ip link add dev vcan0 type vcan
 sudo ip link set up vcan0
 ```
 
-## Build with CMake
-
-Quick steps to configure and build the project using CMake (from project root):
+## 🛠️ Build
 
 ```bash
-mkdir -p build && cd build
-cmake ..
-cmake --build . -- -j$(nproc)
+mkdir -p build
+cd build
+cmake -G Ninja ..
+cmake --build . -- -j"$(nproc)"
 ```
 
-This will build the `logger` library (from `utils`) and the `ecu_engine` library (from `ecu/engine`).
-
-To change build type (e.g. Release):
+Switch configuration:
 
 ```bash
-cmake -DCMAKE_BUILD_TYPE=Release ..
+cmake -D CMAKE_BUILD_TYPE=Release ..
 cmake --build .
 ```
-# virtual_can_telemetry
 
-## Overview
+The build produces the main targets `ecu_engine`, `ecu_gearbox`, `logger`, and `can_socket`.
 
-This project simulates a virtual CAN bus environment for telemetry data transmission. It includes components for generating, sending, and receiving CAN messages, as well as logging and processing the telemetry data.
+## ▶️ Quick Start
 
-## Components
+1. Bring up the `vcan0` interface (see prerequisites).
+2. Run a frame producer (for example `ecu_engine`).
+3. Inspect the bus:
 
-- **CAN Bus Simulator**: Simulates a CAN bus for testing and development purposes.
+```bash
+candump vcan0
+```
 
-## How to Use
+Each ECU can run independently to enrich the CAN flow.
 
-1. **Build the Project**: Follow the build instructions above to compile the project.
-2. **Run the Simulator**: Execute the CAN bus simulator to start sending and receiving telemetry data.
-3. **Candump**: Use the `candump vcan0` tool to monitor the CAN bus traffic.
+## ✅ Tests
+
+From `build/`:
+
+```bash
+ctest --output-on-failure
+```
+
+Unit tests focus on the logger and CAN socket layers to guarantee message formats and communication robustness.
+
+## 🗺️ Roadmap
+
+- Design a dedicated telemetry visualizer.
+- Add multi-ECU scenarios (engine, gearbox, tires) with varying workloads.
+- Integrate statistical analysis and frame export for data science.
+
+## 🤝 Contributing
+
+1. Fork and create a topic branch (`feature/xxx`).
+2. Apply `clang-format` and follow the project’s CMake patterns.
+3. Cover new features with tests or usage examples.
+
+## 📄 License
+
+This project is released under the MIT license (see `LICENSE`). Suggestions and feedback are always welcome!
